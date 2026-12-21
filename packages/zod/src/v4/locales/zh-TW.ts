@@ -21,7 +21,7 @@ const error: () => errors.$ZodErrorMap = () => {
     regex: "輸入",
     email: "郵件地址",
     url: "URL",
-    emoji: "emoji",
+    emoji: "表情符號",
     uuid: "UUID",
     uuidv4: "UUIDv4",
     uuidv6: "UUIDv6",
@@ -56,6 +56,9 @@ const error: () => errors.$ZodErrorMap = () => {
     [k in errors.$ZodInvalidTypeExpected | (string & {})]?: string;
   } = {
     nan: "NaN",
+    number: "數字",
+    array: "陣列",
+    null: "空值(null)",
   };
 
   return (issue) => {
@@ -73,14 +76,14 @@ const error: () => errors.$ZodErrorMap = () => {
         if (issue.values.length === 1) return `無效的輸入值：預期為 ${util.stringifyPrimitive(issue.values[0])}`;
         return `無效的選項：預期為以下其中之一 ${util.joinValues(issue.values, "|")}`;
       case "too_big": {
-        const adj = issue.inclusive ? "<=" : "<";
+        const adj = issue.exact ? "剛好 " : issue.inclusive ? "<=" : "<";
         const sizing = getSizing(issue.origin);
         if (sizing)
           return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()} ${sizing.unit ?? "個元素"}`;
         return `數值過大：預期 ${issue.origin ?? "值"} 應為 ${adj}${issue.maximum.toString()}`;
       }
       case "too_small": {
-        const adj = issue.inclusive ? ">=" : ">";
+        const adj = issue.exact ? "剛好 " : issue.inclusive ? ">=" : ">";
         const sizing = getSizing(issue.origin);
         if (sizing) {
           return `數值過小：預期 ${issue.origin} 應為 ${adj}${issue.minimum.toString()} ${sizing.unit}`;
@@ -104,6 +107,13 @@ const error: () => errors.$ZodErrorMap = () => {
       case "invalid_key":
         return `${issue.origin} 中有無效的鍵值`;
       case "invalid_union":
+        if (issue.options && Array.isArray(issue.options) && issue.options.length > 0) {
+          const opts = issue.options.map((o) => `'${o}'`).join(" | ");
+          return `無效的判別值。預期 ${opts}`;
+        }
+        if (issue.inclusive === false) {
+          return "無效的輸入值：多個選項符合";
+        }
         return "無效的輸入值";
       case "invalid_element":
         return `${issue.origin} 中有無效的值`;

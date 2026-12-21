@@ -76,14 +76,14 @@ const error: () => errors.$ZodErrorMap = () => {
         if (issue.values.length === 1) return `无效输入：期望 ${util.stringifyPrimitive(issue.values[0])}`;
         return `无效选项：期望以下之一 ${util.joinValues(issue.values, "|")}`;
       case "too_big": {
-        const adj = issue.inclusive ? "<=" : "<";
+        const adj = issue.exact ? "恰好 " : issue.inclusive ? "<=" : "<";
         const sizing = getSizing(issue.origin);
         if (sizing)
           return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()} ${sizing.unit ?? "个元素"}`;
         return `数值过大：期望 ${issue.origin ?? "值"} ${adj}${issue.maximum.toString()}`;
       }
       case "too_small": {
-        const adj = issue.inclusive ? ">=" : ">";
+        const adj = issue.exact ? "恰好 " : issue.inclusive ? ">=" : ">";
         const sizing = getSizing(issue.origin);
         if (sizing) {
           return `数值过小：期望 ${issue.origin} ${adj}${issue.minimum.toString()} ${sizing.unit}`;
@@ -105,6 +105,13 @@ const error: () => errors.$ZodErrorMap = () => {
       case "invalid_key":
         return `${issue.origin} 中的键(key)无效`;
       case "invalid_union":
+        if (issue.options && Array.isArray(issue.options) && issue.options.length > 0) {
+          const opts = issue.options.map((o) => `'${o}'`).join(" | ");
+          return `无效的判别值。期望 ${opts}`;
+        }
+        if (issue.inclusive === false) {
+          return "无效输入：匹配了多个选项";
+        }
         return "无效输入";
       case "invalid_element":
         return `${issue.origin} 中包含无效值(value)`;
